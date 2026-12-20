@@ -1,0 +1,14 @@
+/* 公開版の管理画面だけで使う追加分（ログイン画面など） */
+.gh-login { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: #1B080D; overflow-y: auto }
+.gh-card { width: min(520px, 100%); padding: 32px 30px; background: #FBF7EF; border: 1px solid #D8C7A3; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); color: #2A1A12; line-height: 1.8 }
+.gh-card h1 { font-size: 20px; margin: 2px 0 10px; letter-spacing: .06em }
+.gh-card .bar-en { color: #9A7B3C; font-size: 11px; letter-spacing: .3em }
+.gh-card label[for] { display: block; margin-top: 16px; font-weight: 600; font-size: 13px }
+.gh-card .input { width: 100%; margin-top: 4px }
+.gh-card .gh-remember { display: flex; gap: 8px; align-items: center; margin: 10px 0 16px; font-size: 13px }
+.gh-card .btn { width: 100% }
+.gh-card .b-msg { min-height: 1.8em; margin-top: 10px; color: #8C1D2C; font-size: 13px }
+.gh-card details { margin-top: 14px; font-size: 13px; border-top: 1px solid #E5D9C0; padding-top: 12px }
+.gh-card summary { cursor: pointer; font-weight: 600 }
+.gh-card ol { padding-left: 1.4em; margin-top: 8px }
+.gh-card code { background: #EFE6D3; padding: 1px 5px; font-size: 12px }

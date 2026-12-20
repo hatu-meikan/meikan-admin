@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="only light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>管理画面 ｜ 経営者つながり名鑑</title>
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="web.css">
+<script defer src="gh-config.js"></script>
+<script defer src="github-backend.js"></script>
+<script defer src="admin.js"></script>
+</head>
+<body>
+<section id="gh-login" class="gh-login" hidden>
+  <form id="gh-form" class="gh-card" autocomplete="off" novalidate>
+    <p class="bar-en">ADMIN</p>
+    <h1>経営者つながり名鑑　管理画面</h1>
+    <p>GitHub の「トークン」でログインします。</p>
+    <label for="gh-token">トークン（github_pat_ で始まる文字列）</label>
+    <input id="gh-token" type="password" class="input" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <label class="gh-remember"><input type="checkbox" id="gh-remember"> このパソコンで記憶する（共用のパソコンではチェックしない）</label>
+    <button type="submit" class="btn btn-wine">ログイン</button>
+    <p id="gh-msg" class="b-msg" role="alert" aria-live="assertive"></p>
+    <details>
+      <summary>トークンの作り方（初回・期限切れのとき）</summary>
+      <ol>
+        <li>GitHub にログインした状態で <code>https://github.com/settings/personal-access-tokens/new</code> を開く</li>
+        <li>Token name：<code>名鑑の管理</code>、Expiration：<code>90 days</code></li>
+        <li>Resource owner：<code>hatu-meikan</code></li>
+        <li>Repository access：<code>Only select repositories</code> → <code>meikan-data</code></li>
+        <li>Permissions の Repository permissions で、<code>Contents</code> を <code>Read and write</code>、<code>Actions</code> を <code>Read-only</code> にする</li>
+        <li>「Generate token」を押し、表示された文字列をコピーして上に貼り付ける（社長の承認が必要な場合があります）</li>
+      </ol>
+      <p>トークンは人に教えないでください。漏れたときは GitHub の同じ画面で削除してください。</p>
+    </details>
+  </form>
+</section>
+<header class="bar">
+  <div class="bar-l">
+    <span class="seal-s" aria-hidden="true">縁</span>
+    <div><p class="bar-en">ADMIN</p><h1 id="site-name">管理画面</h1></div>
+  </div>
+  <div class="bar-r">
+    <p id="save-state" class="save-state" role="status" aria-live="polite"></p>
+    <button type="button" id="save" class="btn btn-wine" disabled>保存する</button>
+    <button type="button" id="open-pass" class="btn btn-ghost">合言葉を変更</button>
+    <button type="button" id="open-publish" class="btn btn-gold" hidden>公開する</button>
+    <a id="site-link" class="btn btn-ghost" target="_blank" rel="noopener noreferrer" hidden>会員サイトを開く</a>
+    <button type="button" id="gh-logout" class="btn btn-ghost">ログアウト</button>
+  </div>
+</header>
+
+<p id="sync-bar" class="sync-bar" role="status" aria-live="polite" hidden></p>
+<p id="fatal" class="fatal" role="alert" hidden></p>
+
+<main class="layout" id="layout" hidden>
+  <!-- 名簿 -->
+  <aside class="pane list-pane" aria-labelledby="list-title">
+    <div class="pane-hd">
+      <h2 id="list-title">名簿 <span id="list-count" class="muted"></span></h2>
+      <button type="button" id="add" class="btn btn-small btn-wine">＋ 追加</button>
+    </div>
+    <input id="filter" type="search" class="input" placeholder="名前・職種で絞り込み" aria-label="名簿の絞り込み" autocomplete="off">
+    <ol id="list" class="list"></ol>
+    <p class="note">▲▼ で掲載順を変えられます。変更は「保存する」で確定します。</p>
+  </aside>
+
+  <!-- 入力 -->
+  <section class="pane form-pane" aria-labelledby="form-title">
+    <div class="pane-hd">
+      <h2 id="form-title">プロフィール</h2>
+      <div class="hd-tools">
+        <label class="reg-date">登録日<input type="date" id="f-registeredAt" class="input" aria-describedby="reg-hint"></label>
+        <label class="switch"><input type="checkbox" id="f-published"><span>サイトに掲載する</span></label>
+      </div>
+    </div>
+    <p class="hint reg-hint" id="reg-hint">登録日を入れた方は、会員サイトの「ニュース」と一覧の上のほうに、新しい順で出ます（空欄なら出ません）。</p>
+    <div id="errors" class="errors" role="alert" hidden></div>
+    <form id="form" novalidate autocomplete="off">
+      <fieldset>
+        <legend><b>①</b> LINEのアイコン</legend>
+        <div class="icon-row">
+          <div class="icon-prev" id="icon-prev" aria-hidden="true"></div>
+          <div>
+            <label class="btn btn-outline file-btn">画像を選ぶ<input type="file" id="f-icon" accept="image/png,image/jpeg,image/webp"></label>
+            <button type="button" id="icon-clear" class="btn btn-text">画像を外す</button>
+            <p class="hint">LINEのプロフィール画像を保存して選んでください。自動で正方形に切り抜き、軽くして登録します。</p>
+            <p id="icon-status" class="hint" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>②</b> カテゴリー</legend>
+        <label class="field"><span>主なカテゴリー <em>必須</em></span><select id="f-industry" class="input"></select></label>
+        <div class="field"><span>追加のカテゴリー（あれば）</span><div id="f-secondary" class="checks"></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>③</b> お名前</legend>
+        <div class="row2">
+          <label class="field"><span>お名前（漢字） <em>必須</em></span><input id="f-name" class="input" placeholder="例：凪野 澪"></label>
+          <label class="field"><span>ふりがな</span><input id="f-kana" class="input" placeholder="例：なぎの みお"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>④</b> 職種・会社</legend>
+        <label class="field"><span>職種 <em>必須</em></span><input id="f-occupation" class="input" placeholder="例：税理士、Webデザイナー、飲食店経営"></label>
+        <div class="row2">
+          <label class="field"><span>会社名・屋号</span><input id="f-company" class="input" placeholder="例：〇〇株式会社"></label>
+          <label class="field"><span>役職</span><input id="f-role" class="input" placeholder="例：代表取締役"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑤</b> お住まい・出身地</legend>
+        <div class="row2">
+          <label class="field"><span>お住まい</span><input id="f-region" class="input" list="prefs" placeholder="例：東京都"></label>
+          <label class="field"><span>出身地</span><input id="f-hometown" class="input" list="prefs" placeholder="例：北海道"></label>
+        </div>
+        <datalist id="prefs"></datalist>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑥</b> 事業内容 <em>必須</em></legend>
+        <textarea id="f-business" class="input" rows="5" aria-label="事業内容" placeholder="何をしている会社・お店か。段落を分けるときは空行を入れます。"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑦</b> その他の画像 <span class="muted" id="photo-count"></span></legend>
+        <ul id="photo-list" class="photo-list" aria-label="登録した画像"></ul>
+        <label class="btn btn-outline file-btn" id="photo-add">画像を追加<input type="file" id="f-photos" accept="image/png,image/jpeg,image/webp" multiple></label>
+        <p class="hint">お店・商品・仕事の様子などの写真を<b>最大3枚</b>まで。自動で軽くして登録します。会員サイトでは「事業内容」の下に表示されます。</p>
+        <p id="photo-status" class="hint" role="status" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑧</b> 強み・提供できること</legend>
+        <textarea id="f-strengths" class="input" rows="3" aria-label="強み・提供できること" placeholder="1行に1つ&#10;例：在庫管理の仕組みづくり"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑨</b> つながりたい方（紹介してほしい方）</legend>
+        <textarea id="f-wants" class="input" rows="2" aria-label="つながりたい方" placeholder="例：手書きの伝票を減らしたい製造業の方"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑩</b> 特技・趣味</legend>
+        <textarea id="f-hobbies" class="input" rows="2" aria-label="特技・趣味" placeholder="1行に1つ&#10;例：将棋"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑪</b> 動物占い</legend>
+        <input id="f-animal" class="input" type="text" maxlength="120" aria-label="動物占い" placeholder="例：中心ゾウ／表ライオン／裏クロヒョウ">
+        <p class="hint">分からない場合は空欄のままで大丈夫です（サイトには出ません）。</p>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑫</b> 所属しているコミュニティ・経営者団体</legend>
+        <textarea id="f-communities" class="input" rows="2" aria-label="所属しているコミュニティ・経営者団体" placeholder="1行に1つ&#10;例：〇〇商工会議所 青年部"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>⑬</b> HP・SNS</legend>
+        <div id="f-links" class="links"></div>
+        <button type="button" id="add-link" class="btn btn-small btn-outline">＋ リンクを追加</button>
+        <p class="hint">https:// で始まるURLだけ登録できます。本人のLINE・電話・メールは載せられません（連絡は代表経由です）。</p>
+      </fieldset>
+
+      <div class="danger">
+        <button type="button" id="delete" class="btn btn-text danger-btn">この方を名簿から削除</button>
+        <p class="hint">一時的に隠すだけなら、上の「サイトに掲載する」を外してください。</p>
+      </div>
+    </form>
+  </section>
+
+  <!-- プレビュー -->
+  <aside class="pane preview-pane" aria-labelledby="pv-title">
+    <h2 id="pv-title" class="pane-hd">サイトでの見え方</h2>
+    <div class="letter" id="preview"></div>
+  </aside>
+</main>
+
+
+<dialog id="pub-dlg" aria-labelledby="pub-title">
+  <div class="dlg">
+    <h2 id="pub-title">GitHub Pages に公開する</h2>
+    <p class="hint">会員サイトを、公開リポジトリ <b id="pub-repo"></b>（GitHub Pages）に初めて公開します。上げるのは暗号化したサイトのファイルだけで、名簿の元データ・画像・設定は上げません。<b>公開したあとは、「保存する」を押すたびに会員サイトへ自動で反映されます。</b></p>
+    <div class="notice">
+      <b>次のときは公開せずに止まります</b>
+      <ul>
+        <li>会員さんの合言葉をまだ設定していない</li>
+        <li>代表のLINE URLが仮のまま</li>
+        <li>合言葉が練習用（テスト用 など）のまま</li>
+      </ul>
+      <p>初めての公開ではリポジトリを作り、表示されるまで数分かかります。</p>
+    </div>
+    <p id="pub-msg" class="b-msg" role="status" aria-live="polite"></p>
+    <pre id="pub-out" class="b-out" hidden></pre>
+    <div class="dlg-btns">
+      <button type="button" id="pub-close" class="btn btn-text">閉じる</button>
+      <button type="button" id="pub-run" class="btn btn-wine">公開する</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="pass-dlg" aria-labelledby="pass-title">
+  <form id="pass-form" class="dlg" novalidate>
+    <h2 id="pass-title">合言葉を変更</h2>
+    <p class="hint">会員さんがサイトに入るときの合言葉を設定・変更します。公開済みなら、会員サイトにも自動で反映されます。</p>
+    <label class="field"><span>新しい合言葉（8文字以上。12文字以上がおすすめ）</span><input id="p-new" class="input masked" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="field"><span>新しい合言葉をもう一度</span><input id="p-new2" class="input masked" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="show"><input type="checkbox" id="p-show"> 入力中の文字を表示する</label>
+    <div class="notice">
+      <b>変更したあとにすること</b>
+      <ol>
+        <li>新しい合言葉を、会員さんへお知らせする（反映後は古い合言葉では開けなくなります）</li>
+      </ol>
+    </div>
+    <p id="p-msg" class="b-msg" role="status" aria-live="polite"></p>
+    <pre id="p-out" class="b-out" hidden></pre>
+    <div class="dlg-btns">
+      <button type="button" id="p-close" class="btn btn-text">閉じる</button>
+      <button type="submit" id="p-run" class="btn btn-wine">合言葉を変更する</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
